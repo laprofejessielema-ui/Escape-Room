@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Escape Room: Ciberseguridad e Identidad Digital</title>
+    <style>
+        * { box-sizing: border-box; }
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            background-color: #000;
+        }
+
+        /* HUD Superior Flotante */
+        .hud {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 40px;
+            background: rgba(0, 0, 0, 0.9);
+            padding: 12px 30px;
+            border-radius: 30px;
+            border: 1px solid #00ff00;
+            z-index: 100;
+            box-shadow: 0 0 15px rgba(0,255,0,0.4);
+        }
+        .timer { color: #ff3333; font-weight: bold; font-size: 20px; }
+        .inventory { color: #00bfff; font-weight: bold; font-size: 20px; }
+
+        /* Habitaciones (Pantalla Completa) */
+        .room {
+            display: none;
+            width: 100%;
+            height: 100%;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+        }
+        .active { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+
+        /* Tarjetas de Interfaz */
+        .overlay-card {
+            background: rgba(0, 0, 0, 0.85);
+            padding: 30px;
+            border-radius: 15px;
+            border: 2px solid #00ff00;
+            max-width: 550px;
+            width: 90%;
+            text-align: center;
+            color: #fff;
+            box-shadow: 0 0 25px rgba(0,0,0,0.9);
+        }
+
+        /* Inputs y Botones de la Interfaz */
+        .mock-input {
+            background: rgba(255, 255, 255, 0.95);
+            border: 2px solid #333;
+            color: #000;
+            padding: 12px 20px;
+            font-size: 16px;
+            border-radius: 5px;
+            width: 80%;
+            max-width: 300px;
+            text-align: center;
+            margin-bottom: 10px;
+            outline: none;
+            font-weight: bold;
+        }
+        .mock-input:focus { border-color: #00ff00; }
+
+        .btn-action {
+            background: #0078d7;
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            font-size: 16px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .btn-action:hover { background: #005a9e; transform: scale(1.02); }
+        
+        .btn-search {
+            background-color: #20b2aa;
+            margin-bottom: 15px;
+        }
+        .btn-search:hover { background-color: #008b8b; }
+
+        .error-msg {
+            color: #ff4d4d;
+            font-weight: bold;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.7);
+            padding: 8px 12px;
+            border-radius: 5px;
+            display: none;
+            font-size: 14px;
+        }
+
+        /* Estilo especial para simular Pantalla de Bloqueo Windows */
+        .windows-login {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: absolute;
+            bottom: 12%;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 20px;
+            border-radius: 10px;
+        }
+        .avatar {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            margin-bottom: 10px;
+            background-image: url('https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150');
+            background-size: cover;
+            border: 2px solid white;
+        }
+        .username { color: white; font-size: 24px; margin-bottom: 10px; font-weight: 300; }
+    </style>
+</head>
+<body>
+
+<div class="hud" id="global-hud" style="display: none;">
+    <div class="timer">⏱️ <span id="time-display">12:00</span></div>
+    <div class="inventory">🎒 [<span id="inv-display">Vacío</span>]</div>
+</div>
+
+<div id="intro" class="room active" style="background-image: url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=1200');">
+    <div class="overlay-card">
+        <h1 style="color: #00ff00; margin-top: 0; letter-spacing: 2px;">ALERTA DE SEGURIDAD</h1>
+        <p>Un malware avanzado ha tomado el control de tus dispositivos y perfiles sociales. Tienes 12 minutos para recuperar tus credenciales antes de que tu identidad digital sea subastada en la red.</p>
+        <button class="btn-action" style="background:#00ff00; color:#000;" onclick="startGame()">CONECTAR TERMINAL</button>
+    </div>
+</div>
+
+<div id="room1" class="room" style="background-image: url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=1200');">
+    <div class="windows-login">
+        <div class="avatar"></div>
+        <div class="username">Usuario Digital</div>
+        <p style="color: white; text-shadow: 1px 1px 4px #000; max-width: 420px; text-align: center; margin-bottom: 15px; font-size: 14px;">
+            El hacker cambió tu acceso. Pista del llavero cifrado: <em>"Mínimo 8 caracteres, números, mayúsculas y símbolos aleatorios. Evita nombres."</em><br>
+            <strong>Claves archivadas:</strong> A) Carlos2026 | B) C@rl0s26! | C) Tx9$mQ2!
+        </p>
+        <input type="text" id="ans1" class="mock-input" placeholder="Escribe la opción correcta (A, B o C)">
+        <button class="btn-action" onclick="checkRoom1()">Desbloquear Sistema</button>
+        <div id="err1" class="error-msg"></div>
+    </div>
+</div>
+
+<div id="room2" class="room" style="background-image: url('https://images.unsplash.com/photo-1557200134-90327ee9fafa?w=1200');">
+    <div class="overlay-card" style="background: #fff; color: #333; border: 1px solid #ccc; max-width: 600px; text-align: left;">
+        <div style="background: #0078d7; color: white; padding: 12px; margin: -30px -30px 20px -30px; border-radius: 12px 12px 0 0; font-weight: bold; display: flex; justify-content: space-between;">
+            <span>📬 Servidor Outlook - Bandeja de Entrada</span>
+            <span style="color: #ff3333; cursor: pointer;" onclick="findItem('Antivirus USB')">⚙️ [Escanear Red]</span>
+        </div>
+        <p><strong>De:</strong> soporte-cuentas@verificacion-urgente-banca.com</p>
+        <p><strong>Asunto:</strong> BLOQUEO DE SEGURIDAD INMEDIATO</p>
+        <hr>
+        <p>Estimado usuario, se ha detectado un retiro masivo en su cuenta. Haga clic en el siguiente enlace de forma urgente para cancelar la transacción:</p>
+        <p style="color: blue; text-decoration: underline; cursor: pointer; font-size: 14px;">http://seguridad-actualizacion-bancaria.net/auth-login</p>
+        <p id="search-result-1" style="color: #20b2aa; font-weight: bold; font-size: 13px;"></p>
+        <hr>
+        <p><strong>¿Qué acción es cibersegura?</strong></p>
+        <p style="font-size: 14px;">A) Hacer clic rápido antes de que saquen el dinero.<br>B) Activar tu Antivirus USB, reportar el remitente y borrar el correo.<br>C) Responder enviando una foto de tu documento para comprobar tu identidad.</p>
+        
+        <div style="text-align: center; margin-top: 15px;">
+            <input type="text" id="ans2" class="mock-input" style="border: 1px solid #777;" placeholder="Respuesta (A, B o C)">
+            <br>
+            <button class="btn-action" onclick="checkRoom2()">Ejecutar Protocolo</button>
+            <div id="err2" class="error-msg" style="background: #ffe6e6; color: #cc0000; border: 1px solid #cc0000;"></div>
+        </div>
+    </div>
+</div>
+
+<div id="room3" class="room" style="background-image: url('https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1200');">
+    <div class="overlay-card" style="border-color: #ffa500; text-align: left;">
+        <div style="color: #ffa500; font-weight: bold; font-size: 20px; margin-bottom: 15px; border-bottom: 1px solid #ffa500; padding-bottom: 5px;">💬 Discord Server: Comunidad Gamer</div>
+        <div style="background: #2c2f33; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
+            <strong style="color: #ff4500;">Hater99:</strong> "¡Eres el peor jugador del mundo, bórrate el juego, das asco y eres un **#$%@!**! 😡"
+        </div>
+        <p>El servidor está sufriendo una ola de ciberacoso hacia un compañero de equipo. ¿Cuál es la forma correcta de actuar según las reglas de Netiqueta?</p>
+        <p>A) Defenderlo insultando al agresor el doble de fuerte.<br>B) Ignorarlo, los entornos online siempre son tóxicos.<br>C) Recopilar capturas de pantalla de los insultos, no responder y reportar al moderador.</p>
+        <div style="text-align: center; margin-top: 20px;">
+            <input type="text" id="ans3" class="mock-input" placeholder="Respuesta (A, B o C)">
+            <br>
+            <button class="btn-action" style="background: #ffa500; color: #000;" onclick="checkRoom3()">Moderar Servidor</button>
+            <div id="err3" class="error-msg"></div>
+        </div>
+    </div>
+</div>
+
+<div id="room4" class="room" style="background-image: url('https://images.unsplash.com/photo-1611162617213-7d7a39e9b1d7?w=1200');">
+    <div class="overlay-card" style="background: #fff; color: #000; border: 1px solid #ddd; text-align: left; max-width: 500px;">
+        <div style="font-weight: bold; color: #1da1f2; font-size: 22px; margin-bottom: 15px;">🐦 TrendNet Feed</div>
+        <div style="border: 1px solid #eee; padding: 15px; border-radius: 10px; background: #f7f9fa;">
+            <div style="display:flex; align-items:center; margin-bottom: 10px;">
+                <div style="width:40px; height:40px; background:#ccc; border-radius:50%; margin-right:10px;"></div>
+                <div><strong>NoticiasMundialesExpress</strong> <span style="color:#657786;">@MundoNews</span></div>
+            </div>
+            <p style="margin: 0; font-size: 15px;">⚠️ ¡URGENTE! Satélites confirman que una tormenta solar apagará el internet mundial permanentemente a partir de mañana. ¡Comparte antes del apagón! 📡🔥</p>
+        </div>
+        <p style="margin-top: 15px; font-size: 14px; color: #333;"><strong>¿Cómo manejas este flujo de información?</strong></p>
+        <button class="btn-action btn-search" onclick="findItem('Filtro de Fuentes')">🔍 Consultar Verificadores (Fact-Check)</button>
+        <span id="search-result-2" style="color: #0078d7; font-weight: bold; font-size: 13px; display: block; margin-bottom: 10px;"></span>
+        
+        <p style="font-size: 13px; color: #555;">A) Reenviarlo en masa a familiares para alertarlos.<br>B) Contrastar con páginas de ciencia oficiales utilizando tu Filtro de Fuentes.<br>C) Darle retuit; si está bien redactado seguro es verdad.</p>
+        <div style="text-align: center;">
+            <input type="text" id="ans4" class="mock-input" style="border: 1px solid #333;" placeholder="Respuesta (A, B o C)">
+            <button class="btn-action" style="background: #1da1f2;" onclick="checkRoom4()">Verificar Post</button>
+            <div id="err4" class="error-msg" style="background: #ffe6e6; color: #cc0000;"></div>
+        </div>
+    </div>
+</div>
+
+<div id="room5" class="room" style="background-image: url('https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200');">
+    <div class="overlay-card" style="border-color: #9400d3;">
+        <h3 style="color: #9400d3; margin-top: 0;">Nivel 5: Tu Rastro Digital</h3>
+        <p>El hacker ha localizado un post tuyo de hace 5 años que incluye una foto del frente de tu casa con la dirección visible y tu número telefónico antiguo.</p>
+        <p><strong>Para sellar esta brecha en tu Huella Digital, ¿qué debes hacer?</strong></p>
+        <p style="text-align: left; font-size: 14px;">
+            A) Eliminar esa publicación por completo y ajustar los candados de privacidad de tu perfil a "Solo amigos".<br>
+            B) No hacer nada, al ser una foto antigua los algoritmos ya la enterraron.<br>
+            C) Crear un perfil nuevo falso para denunciar tu propio perfil viejo.
+        </p>
+        <input type="text" id="ans5" class="mock-input" placeholder="Respuesta (A, B o C)">
+        <br>
+        <button class="btn-action" style="background: #9400d3;" onclick="checkRoom5()">Sanear Huella</button>
+        <div id="err5" class="error-msg"></div>
+    </div>
+</div>
+
+<div id="room6" class="room" style="background-image: url('https://images.unsplash.com/photo-1607799279861-4dd421887fb3?w=1200');">
+    <div class="overlay-card" style="border-color: #00ffff;">
+        <h3 style="color: #00ffff; margin-top: 0;">Nivel 6: Licencias y Descargas</h3>
+        <p>Necesitas un software de edición urgente para reparar los archivos del sistema. Una web sospechosa te ofrece un enlace para descargar una versión "Crackeada/Pirata" gratis.</p>
+        <p><strong>¿Qué decisión respeta el derecho de autor y protege tu máquina?</strong></p>
+        <p style="text-align: left; font-size: 14px;">
+            A) Descargarlo; las grandes empresas no pierden dinero por una descarga.<br>
+            B) Buscar un software equivalente que use licencias de Código Abierto (Open Source) o Creative Commons.<br>
+            C) Descargarlo usando una VPN pensando que eso elimina los virus del archivo.
+        </p>
+        <input type="text" id="ans6" class="mock-input" placeholder="Respuesta (A, B o C)">
+        <br>
+        <button class="btn-action" style="background: #00ffff; color: #000;" onclick="checkRoom6()">Validar Licencia</button>
+        <div id="err6" class="error-msg"></div>
+    </div>
+</div>
+
+<div id="room7" class="room" style="background-image: url('https://images.unsplash.com/photo-1506126613408-eca07ce68773?w=1200');">
+    <div class="overlay-card" style="border-color: #00ff00;">
+        <h3 style="color: #00ff00; margin-top: 0;">Nivel Final: Cortafuegos del Bienestar Digital</h3>
+        <p>¡Último bloqueo! El sistema operativo muestra una advertencia crítica: <em>"Fatiga visual y niveles de estrés altos detectados por abuso crítico de pantallas."</em></p>
+        <p><strong>Demuestra que entiendes el Bienestar Digital para cerrar la sesión del hacker:</strong></p>
+        <p style="text-align: left; font-size: 14px;">
+            A) Ignorar los avisos del sistema, tomar café y seguir pegado a la pantalla toda la noche.<br>
+            B) Configurar límites de tiempo de uso en tus aplicaciones y agendar pausas activas para descansar cuerpo y mente.<br>
+            C) Apagar la luz de la habitación para que la pantalla no moleste tanto a los ojos.
+        </p>
+        <input type="text" id="ans7" class="mock-input" placeholder="Respuesta (A, B o C)">
+        <br>
+        <button class="btn-action" style="background: #00ff00; color: #000;" onclick="checkRoom7()">Cerrar Conexión Hacker</button>
+        <div id="err7" class="error-msg"></div>
+    </div>
+</div>
+
+<div id="win" class="room" style="background-image: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?w=1200');">
+    <div class="overlay-card" style="border-color: #00ff00;">
+        <h2 style="color: #00ff00;">🔓 SISTEMA RESTAURADO CON ÉXITO 🔓</h2>
+        <p>Has superado los 7 niveles de seguridad digital. El ransomware fue eliminado, tus datos están blindados y has demostrado ser un verdadero experto en Ciudadanía Digital.</p>
+        <button class="btn-action" style="background:#00ff00; color:#000;" onclick="location.reload()">VOLVER A EMPEZAR</button>
+    </div>
+</div>
+
+<div id="gameover" class="room" style="background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200');">
+    <div class="overlay-card" style="border-color: #ff0000;">
+        <h2 style="color: #ff3333;">💥 SISTEMA DESTRUIDO 💥</h2>
+        <p>El tiempo expiró. El atacante cifró la base de datos de manera irreversible y perdiste tu rastro en la red.</p>
+        <button class="btn-action" style="background:#ff3333; color:white;" onclick="location.reload()">CONECTAR DE NUEVO</button>
+    </div>
+</div>
+
+</div>
+
+<script>
+    let timer;
+    let timeLeft = 720; // 12 minutos
+    let inventory = [];
+
+    function changeRoom(roomId) {
+        document.querySelectorAll('.room').forEach(room => room.classList.remove('active'));
+        let target = document.getElementById(roomId);
+        if (target) {
+            target.classList.add('active');
+        }
+        document.querySelectorAll('.error-msg').forEach(err => err.style.display = 'none');
+    }
+
+    function startGame() {
+        // Aseguramos que el HUD se muestre
+        let hud = document.getElementById('global-hud');
+        if (hud) hud.style.display = 'flex';
+        
+        // Cambiamos a la primera habitación
+        changeRoom('room1');
+        
+        // Iniciamos el temporizador
+        clearInterval(timer); // Limpieza por si acaso
+        timer = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+        let minutes = Math.floor(timeLeft / 60);
+        let seconds = timeLeft % 60;
+        seconds = seconds < 10 ? '0' + seconds : seconds;
+        minutes = minutes < 10 ? '0' + minutes : minutes;
+        
+        let display = document.getElementById('time-display');
+        if (display) {
+            display.innerText = minutes + ":" + seconds;
+        }
+        
+        if (timeLeft <= 0) {
+            clearInterval(timer);
+            changeRoom('gameover');
+        }
+        timeLeft--;
+    }
+
+    function showError(elementId, text) {
+        let errDiv = document.getElementById(elementId);
+        if (errDiv) {
+            errDiv.innerText = text;
+            errDiv.style.display = 'block';
+        }
+    }
+
+    function findItem(itemName) {
+        if (!inventory.includes(itemName)) {
+            inventory.push(itemName);
+            
+            let invDisp = document.getElementById('inv-display');
+            if (invDisp) invDisp.innerText = inventory.join(", ");
+            
+            // Verificaciones seguras de existencia de elementos antes de escribir
+            let res1 = document.getElementById('search-result-1');
+            let res2 = document.getElementById('search-result-2');
+            
+            if(itemName === 'Antivirus USB' && res1) {
+                res1.innerText = "🔬 [Sistema Escaneado: Antivirus cargado en memoria].";
+            } else if(itemName === 'Filtro de Fuentes' && res2) {
+                res2.innerText = "✅ [Filtro de Fuentes enlazado con la base de datos].";
+            }
+        }
+    }
+
+    function checkRoom1() {
+        let ans = document.getElementById('ans1').value.toUpperCase().trim();
+        if(ans === 'C') { changeRoom('room2'); } 
+        else { showError('err1', "❌ Acceso Denegado. Esa clave no cumple con los estándares criptográficos."); }
+    }
+
+    function checkRoom2() {
+        let ans = document.getElementById('ans2').value.toUpperCase().trim();
+        if(ans === 'B') {
+            if(inventory.includes("Antivirus USB")) { changeRoom('room3'); } 
+            else { showError('err2', "❌ No puedes aislar el virus de forma segura si no has escaneado la red arriba primero."); }
+        } else { showError('err2', "❌ ¡Alerta de brecha! El servidor fue infectado al seguir ese enlace fraudulento."); }
+    }
+
+    function checkRoom3() {
+        let ans = document.getElementById('ans3').value.toUpperCase().trim();
+        if(ans === 'C') { changeRoom('room4'); } 
+        else { showError('err3', "❌ Error. Responder con violencia o ignorar el abuso destruye la convivencia digital."); }
+    }
+
+    function checkRoom4() {
+        let ans = document.getElementById('ans4').value.toUpperCase().trim();
+        if(ans === 'B') {
+            if(inventory.includes("Filtro de Fuentes")) { changeRoom('room5'); } 
+            else { showError('err4', "❌ No puedes desmentir el rumor de forma científica sin consultar a los Verificadores de Fuentes."); }
+        } else { showError('err4', "❌ ¡Error! Has esparcido desinformación y causado pánico masivo en los servidores."); }
+    }
+
+    function checkRoom5() {
+        let ans = document.getElementById('ans5').value.toUpperCase().trim();
+        if(ans === 'A') { changeRoom('room6'); } 
+        else { showError('err5', "❌ Error de privacidad. Tu huella digital sigue expuesta a ingeniería social."); }
+    }
+
+    function checkRoom6() {
+        let ans = document.getElementById('ans6').value.toUpperCase().trim();
+        if(ans === 'B') { changeRoom('room7'); } 
+        else { showError('err6', "❌ ¡Peligro! El instalador pirata venía con un troyano que bloqueó tus archivos de nuevo."); }
+    }
+
+    function checkRoom7() {
+        let ans = document.getElementById('ans7').value.toUpperCase().trim();
+        if(ans === 'B') {
+            clearInterval(timer);
+            changeRoom('win');
+        } else { showError('err7', "❌ El cansancio digital te impide pensar con claridad. Cuida tu salud digital."); }
+    }
+</script>
+
+</body>
+</html>
